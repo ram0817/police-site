@@ -1,0 +1,114 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Police Department Management System</title>
+<meta name="claude:search" content="Interactive demo of a police department administration portal with role-based access. Log in as a constable, station officer, SP or DGP to see personnel, attendance, leave approval, FIR and restricted criminal records change by jurisdiction. Navy-blue government dashboard style.">
+<style>
+:root{--gold:#b8923a;--surf:#fff;--th:#eaeff7;--navy:#0b2447;--navy2:#19376d;--bg:#f3f5f9;--line:#dde3ec;--tx:#1d2733;--mut:#6b7a90;--ok:#1b7f4b;--warn:#b7791f;--bad:#b42318}
+@media(prefers-color-scheme:dark){:root{--bg:#10151f;--tx:#e3e8f0;--line:#2a3447;--mut:#93a1b8;--surf:#182030;--th:#222c40;--navy:#0b1a33}th{color:#9db8e8}h3,.box h1,.card b{color:#9db8e8}.tag{background:#2a3447}}
+*{box-sizing:border-box}body{margin:0;font:14px/1.5 "Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--tx)}
+#login{display:flex;min-height:100vh;align-items:center;justify-content:center;background:var(--navy)}
+.box{background:var(--surf);padding:32px;border-radius:6px;width:360px}.box h1{font-size:18px;margin:0 0 4px;color:var(--navy)}
+label{display:block;font-size:12px;color:var(--mut);margin:12px 0 4px}input,select,textarea{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:4px;font:inherit}
+button{background:var(--navy2);border-bottom:2px solid var(--gold);color:#fff;border:0;padding:8px 14px;border-radius:4px;cursor:pointer;font:inherit}button:hover{background:var(--navy)}
+button.s{padding:3px 9px;font-size:12px}button.g{background:var(--ok)}button.r{background:var(--bad)}.err{color:var(--bad);font-size:13px;margin-top:8px;min-height:18px}
+#app{display:none;min-height:100vh}aside{position:fixed;inset:0 auto 0 0;width:230px;background:var(--navy);color:#cfd8e8;padding:0}
+aside h2{margin:0;padding:18px;font-size:14px;color:#fff;border-bottom:1px solid #ffffff22;letter-spacing:.5px}
+aside a{display:block;padding:10px 18px;color:#cfd8e8;cursor:pointer;border-left:3px solid transparent}aside a:hover,aside a.on{background:var(--surf)fff14;color:#fff;border-left-color:var(--gold)}
+header{border-top:3px solid var(--gold);margin-left:230px;background:var(--surf);border-bottom:1px solid var(--line);padding:10px 24px;display:flex;justify-content:space-between;align-items:center}
+header small{color:var(--mut)}main{margin-left:230px;padding:24px}.crumb{color:var(--mut);font-size:12px}h3{margin:2px 0 16px;font-size:20px;color:var(--navy)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-bottom:18px}
+.card,.panel{background:var(--surf);border:1px solid var(--line);border-radius:6px;padding:16px}.card b{display:block;font-size:26px;color:var(--navy)}.card span{color:var(--mut);font-size:12px;text-transform:uppercase}
+table{width:100%;border-collapse:collapse;background:var(--surf);border:1px solid var(--line)}th,td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--line)}
+th{background:var(--th);font-size:12px;text-transform:uppercase;color:var(--navy2)}.tools{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}.tools input{max-width:280px}.tools select{width:auto}
+.tag{padding:2px 8px;border-radius:10px;font-size:12px;background:#e6ebf5}.Approved,.Present{background:#dcf3e6;color:var(--ok)}.Rejected,.Absent{background:#fde4e1;color:var(--bad)}.Pending{background:#fbefd5;color:var(--warn)}
+.bar{display:flex;align-items:center;gap:10px;margin:6px 0}.bar i{display:block;height:14px;background:var(--navy2);border-radius:2px}.empty{padding:24px;text-align:center;color:var(--mut);background:var(--surf);border:1px solid var(--line)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}.toast{position:fixed;right:20px;bottom:20px;background:var(--navy);color:#fff;padding:10px 16px;border-radius:4px;display:none}
+@media(max-width:800px){aside{position:static;width:auto}header,main{margin-left:0}}
+</style></head><body>
+<div id="login"><form class="box" onsubmit="return login(event)"><h1>Police Department Management System</h1><div style="color:#6b7a90;font-size:12px"><b>Live demo:</b> runs in your browser with sample data; not connected to the Python/SQL backend in the zip.</div>
+<label>Employee ID</label><input id="eid" required autofocus><label>Password</label><input id="pw" type="password" required>
+<div class="err" id="lerr"></div><button style="width:100%;margin-top:8px">Sign in</button><div style="font-size:11px;color:#6b7a90;margin-top:12px;border-top:1px solid var(--line);padding-top:10px"><b>Fictional demo accounts</b> (password for all: <code>Pdms@123</code>)<br>CON001 Constable · SI001 Station SI · INS001 Inspector<br>SP001 District SP · DGP001 State HQ · ADMIN</div></form></div>
+<div id="app"><aside><h2><span style="color:var(--gold)">&#9733;</span> PDMS<div style="font-size:10px;font-weight:400;color:#9fb0cc;letter-spacing:1px;margin-top:2px">POLICE DEPARTMENT PORTAL</div></h2><nav id="nav"></nav></aside>
+<header><div><b id="hn"></b> <small id="hr"></small></div><div><small id="hs"></small> &nbsp; <button class="s" onclick="logout()">Logout</button></div></header>
+<main><div class="crumb" id="crumb"></div><h3 id="title"></h3><div id="view"></div></main></div><div class="toast" id="toast"></div>
+<script>
+let T=null,ME=null;const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const S={st:{1:'Anna Nagar Station',2:'T Nagar Station',3:'RS Puram Station'}};
+const CU=',criminal.view,custody.view';const B='profile,attendance.view,leave.apply',ST=B+',employees.view,attendance.mark,leave.decide,fir.view,fir.create,reports.view',DI=ST+',audit.view';
+const U={CON001:['Arun Kumar','Constable',1,1,'self',B],CON002:['Priya S','Head Constable',2,1,'self',B],CON003:['Vijay R','Constable',3,2,'self',B],SI001:['Meena Devi','SI',1,1,'station',ST],INS001:['Karthik N','Inspector',1,1,'station',ST+CU],SI002:['Ravi T','SI',2,1,'station',ST],SP001:['Anand V','SP',null,1,'district',DI+CU],DGP001:['Suresh Rao','DGP',null,null,'all',DI+CU]};
+const emps=Object.entries(U).map(([id,v])=>({emp_id:id,name:v[0],rank:v[1],st:v[2],di:v[3],scope:v[4],perms:v[5],status:'active'}));
+const M={att:[],lv:[],log:[],fir:[{fir_no:'FIR/CHN-A/2026/1',st:1,di:1,complainant:'Demo Complainant',location:'Anna Nagar',sections:'BNS 303',status:'Under Investigation',registered_at:'2026-12-01'}],
+cr:[{record_id:'CR-0001',name:'Demo Person',alias:'-',legal_status:'Accused',fir_no:'FIR/CHN-A/2026/1',st:1,di:1}],
+cust:[{reg_no:'CUS-0001',person_name:'Demo Person',fir_no:'FIR/CHN-A/2026/1',authority_ref:'Demo remand order ref (fictional)',location:'Anna Nagar lock-up',status:'In Custody',next_review:'2026-12-12',st:1,di:1}],laws:[['BNS 2023','103','Murder','Punishment for murder. DEMO ENTRY - verify against official text.'],['BNS 2023','303','Theft','Punishment for theft. DEMO ENTRY - verify against official text.'],['BNS 2023','318','Cheating','Cheating and dishonestly inducing delivery of property. DEMO ENTRY.']].map(a=>({act:a[0],section:a[1],title:a[2],summary:a[3],verified:0}))};
+async function api(p,m='GET',b={}){const [path,qs]=p.split('?'),q=decodeURIComponent((qs||'').replace('q=','')).toLowerCase(),fail=e=>{throw new Error(e)};
+ if(path=='login'){const e=emps.find(x=>x.emp_id==String(b.emp_id).toUpperCase());if(!e||b.password!='Pdms@123')fail('Invalid credentials');return{token:e.emp_id}}
+ const u=emps.find(x=>x.emp_id==T)||fail('Authentication required');
+ const need=k=>u.perms.split(',').includes(k)||fail('Permission denied'),emp=id=>emps.find(x=>x.emp_id==id)||{};
+ const ins=o=>u.scope=='all'||(u.scope=='district'&&o.di==u.di)||(u.scope=='station'&&o.st==u.st)||(u.scope=='self'&&o.emp_id==u.emp_id);
+ const log=(a,d='')=>M.log.unshift({at:new Date().toISOString().slice(0,19).replace('T',' '),emp_id:u.emp_id,action:a,detail:d});
+ const has=(o,k)=>k.some(f=>String(o[f]||'').toLowerCase().includes(q)),today=new Date().toISOString().slice(0,10);
+ if(path=='logout'){log('LOGOUT');return{ok:1}}
+ if(path=='me')return{emp_id:u.emp_id,name:u.name,rank:u.rank,scope:u.scope,perms:u.perms.split(','),station:S.st[u.st]||u.scope+' jurisdiction'};
+ if(path=='dashboard'){const E=emps.filter(ins),c={};E.forEach(e=>{const k=S.st[e.st]||'Unposted';c[k]=(c[k]||0)+1});
+  const d={personnel:E.length,present_today:M.att.filter(a=>a.day==today&&['Present','On Duty','Night Duty','Late'].includes(a.status)&&ins(emp(a.emp_id))).length,
+  pending_leaves:M.lv.filter(l=>l.status=='Pending'&&ins(emp(l.emp_id))).length,by_station:Object.entries(c).map(([label,n])=>({label,n}))};
+  if(u.perms.includes('fir.view')){const f={};M.fir.filter(ins).forEach(x=>f[x.status]=(f[x.status]||0)+1);d.firs=Object.entries(f).map(([label,n])=>({label,n}))}return d}
+ if(path=='employees'){need('employees.view');return emps.filter(e=>ins(e)&&has(e,['name','emp_id'])).map(e=>({...e,station:S.st[e.st]||''}))}
+ if(path=='attendance'&&m=='GET')return M.att.filter(a=>ins(emp(a.emp_id))).map(a=>({...a,name:emp(a.emp_id).name})).sort((x,y)=>y.day.localeCompare(x.day));
+ if(path=='attendance'){need('attendance.mark');if(!ins(emp(b.emp_id))||!emp(b.emp_id).name)fail('Employee outside your jurisdiction');
+  M.att=M.att.filter(a=>!(a.emp_id==b.emp_id&&a.day==b.day));M.att.push({emp_id:b.emp_id,day:b.day||today,status:b.status,marked_by:u.emp_id});log('ATTENDANCE',b.emp_id+' '+b.status);return{ok:1}}
+ if(path=='leaves'&&m=='GET')return M.lv.filter(l=>ins(emp(l.emp_id))).map(l=>({...l,name:emp(l.emp_id).name})).reverse();
+ if(path=='leaves'){need('leave.apply');if(!b.from_date||b.to_date<b.from_date||!(b.reason||'').trim())fail('Check leave type, dates and reason');
+  M.lv.push({id:M.lv.length+1,emp_id:u.emp_id,leave_type:b.leave_type,from_date:b.from_date,to_date:b.to_date,reason:b.reason,status:'Pending'});log('LEAVE_APPLY');return{ok:1}}
+ const mm=path.match(/^leaves\/(\d+)\/decide$/);
+ if(mm){need('leave.decide');const l=M.lv.find(x=>x.id==mm[1]&&x.status=='Pending'&&ins(emp(x.emp_id)))||fail('Pending request not found in your jurisdiction');
+  if(l.emp_id==u.emp_id)fail('You cannot decide your own leave');l.status=b.decision;log('LEAVE_'+b.decision.toUpperCase(),''+l.id);return{ok:1}}
+ if(path=='firs'&&m=='GET'){need('fir.view');return M.fir.filter(f=>ins(f)&&has(f,['fir_no','complainant']))}
+ if(path=='firs'){need('fir.create');if(!u.st||!(b.complainant||'').trim())fail('Station posting and complainant are required');
+  const no=`FIR/${['','CHN-A','CHN-B','CBE-A'][u.st]}/2026/${M.fir.filter(f=>f.st==u.st).length+1}`;M.fir.push({fir_no:no,st:u.st,di:u.di,complainant:b.complainant,location:b.location,sections:b.sections,status:'Registered',registered_at:today});log('FIR_CREATE',no);return{fir_no:no}}
+ if(path=='criminals'){need('criminal.view');log('CRIMINAL_SEARCH',q);return M.cr.filter(c=>ins(c)&&has(c,['name','alias','record_id','fir_no']))}
+ if(path=='custody'){need('custody.view');log('CUSTODY_VIEW',q);return M.cust.filter(c=>ins(c)&&has(c,['reg_no','person_name']))}
+ if(path=='laws')return M.laws.filter(l=>has(l,['title','section','act','summary']));
+ if(path=='audit'){need('audit.view');return M.log}fail('Not found')}
+function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',2800)}
+async function login(e){e.preventDefault();try{const j=await api('login','POST',{emp_id:$('eid').value,password:$('pw').value});T=j.token;boot()}catch(x){$('lerr').textContent=x.message}return false}
+async function logout(q){if(!q&&T)try{await api('logout','POST')}catch(e){}T=null;$('app').style.display='none';$('login').style.display='flex'}
+const MODS=[['dashboard','Dashboard',null],['employees','Personnel','employees.view'],['attendance','Attendance','attendance.view'],['leaves','Leave Management','leave.apply'],
+ ['firs','FIR & Cases','fir.view'],['criminals','Criminal Database','criminal.view'],['custody','Custody Register','custody.view'],['laws','Indian Laws & Sections',null],['audit','Audit Logs','audit.view']];
+async function boot(){try{ME=await api('me')}catch(e){return}$('login').style.display='none';$('app').style.display='block';
+ $('hn').textContent=ME.name;$('hr').textContent=`${ME.rank} · ${ME.emp_id}`;$('hs').textContent=ME.station;
+ $('nav').innerHTML=MODS.filter(m=>!m[2]||ME.perms.includes(m[2])).map(m=>`<a data-m="${m[0]}" onclick="go('${m[0]}')">${m[1]}</a>`).join('');go('dashboard')}
+function go(m){document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.m==m));const d=MODS.find(x=>x[0]==m);$('title').textContent=d[1];$('crumb').textContent='Home / '+d[1];V[m]()}
+const tag=s=>`<span class="tag ${esc(s)}">${esc(s)}</span>`;
+function table(cols,rows,fmt={}){if(!rows.length)return '<div class="empty">No records found.</div>';
+ return `<table><tr>${cols.map(c=>`<th>${c[1]}</th>`).join('')}</tr>${rows.map(r=>`<tr>${cols.map(c=>`<td>${fmt[c[0]]?fmt[c[0]](r):esc(r[c[0]])}</td>`).join('')}</tr>`).join('')}</table>`}
+const search=(fn,ph)=>`<div class="tools"><input id="q" placeholder="${ph}" onkeydown="if(event.key=='Enter')${fn}()"><button onclick="${fn}()">Search</button></div>`;
+const bars=a=>{const mx=Math.max(1,...a.map(x=>x.n));return a.map(x=>`<div class="bar"><span style="width:150px">${esc(x.label)}</span><i style="width:${x.n/mx*200+6}px"></i>${x.n}</div>`).join('')||'<div class="empty">No data</div>'};
+const V={
+ async dashboard(){const d=await api('dashboard');$('view').innerHTML=`<div class="cards"><div class="card"><b>${d.personnel}</b><span>Active personnel</span></div><div class="card"><b>${d.present_today}</b><span>Present today</span></div><div class="card"><b>${d.pending_leaves}</b><span>Pending leaves</span></div></div>
+ <div class="grid"><div class="panel"><b>Personnel by station</b>${bars(d.by_station)}</div>${d.firs?`<div class="panel"><b>Cases by status</b>${bars(d.firs)}</div>`:''}</div>`},
+ async employees(){$('view').innerHTML=search('V.empL','Search name or ID')+'<div id="r"></div>';V.empL()},
+ async empL(){const r=await api('employees?q='+encodeURIComponent($('q').value));$('r').innerHTML=table([['emp_id','Employee ID'],['name','Name'],['rank','Rank'],['station','Station'],['status','Status']],r)},
+ async attendance(){const r=await api('attendance'),can=ME.perms.includes('attendance.mark');let f='';
+  if(can){const e=await api('employees');f=`<div class="panel tools"><select id="ae">${e.map(x=>`<option value="${x.emp_id}">${esc(x.emp_id)} - ${esc(x.name)}</option>`).join('')}</select><input type="date" id="ad" style="width:auto" value="${new Date().toISOString().slice(0,10)}"><select id="as">${['Present','Absent','On Duty','Night Duty','Weekly Off','Leave','Late'].map(s=>`<option>${s}</option>`).join('')}</select><button onclick="V.mark()">Mark attendance</button></div><br>`}
+  $('view').innerHTML=f+table([['day','Date'],['emp_id','Employee'],['name','Name'],['status','Status'],['marked_by','Marked by']],r,{status:x=>tag(x.status)})},
+ async mark(){try{await api('attendance','POST',{emp_id:$('ae').value,day:$('ad').value,status:$('as').value});toast('Attendance saved');V.attendance()}catch(e){toast(e.message)}},
+ async leaves(){const r=await api('leaves'),can=ME.perms.includes('leave.decide');
+  const form=`<div class="panel"><div class="grid"><div><label>Type</label><select id="lt">${['Casual Leave','Earned Leave','Medical Leave','Emergency Leave','Maternity/Paternity Leave'].map(s=>`<option>${s}</option>`).join('')}</select></div><div><label>From</label><input type="date" id="lf"></div><div><label>To</label><input type="date" id="lto"></div></div><label>Reason</label><input id="lr"><br><br><button onclick="V.apply()">Apply for leave</button></div><br>`;
+  $('view').innerHTML=form+table([['emp_id','Employee'],['name','Name'],['leave_type','Type'],['from_date','From'],['to_date','To'],['reason','Reason'],['status','Status'],['id','Action']],r,
+  {status:x=>tag(x.status),id:x=>can&&x.status=='Pending'&&x.emp_id!=ME.emp_id?`<button class="s g" onclick="V.dec(${x.id},'Approved')">Approve</button> <button class="s r" onclick="V.dec(${x.id},'Rejected')">Reject</button>`:''})},
+ async apply(){try{await api('leaves','POST',{leave_type:$('lt').value,from_date:$('lf').value,to_date:$('lto').value,reason:$('lr').value});toast('Leave submitted');V.leaves()}catch(e){toast(e.message)}},
+ async dec(i,d){if(!confirm(d+' this request?'))return;try{await api(`leaves/${i}/decide`,'POST',{decision:d});toast('Updated');V.leaves()}catch(e){toast(e.message)}},
+ async firs(){const f=ME.perms.includes('fir.create')?`<div class="panel"><div class="grid"><div><label>Complainant</label><input id="fc"></div><div><label>Location</label><input id="fl"></div><div><label>Legal sections</label><input id="fs" placeholder="e.g. BNS 303"></div></div><label>Description</label><textarea id="fd" rows="2"></textarea><br><br><button onclick="V.addFir()">Register FIR</button></div><br>`:'';
+  $('view').innerHTML=f+search('V.firL','Search FIR number or complainant')+'<div id="r"></div>';V.firL()},
+ async firL(){const r=await api('firs?q='+encodeURIComponent($('q').value));$('r').innerHTML=table([['fir_no','FIR No.'],['complainant','Complainant'],['location','Location'],['sections','Sections'],['status','Status'],['registered_at','Registered']],r)},
+ async addFir(){try{const j=await api('firs','POST',{complainant:$('fc').value,location:$('fl').value,sections:$('fs').value,description:$('fd').value});toast('Registered '+j.fir_no);V.firs()}catch(e){toast(e.message)}},
+ async criminals(){$('view').innerHTML='<div class="panel" style="margin-bottom:12px;color:#b7791f">Restricted records. Every search is audit-logged. Status shown is legal status only — an accusation is not a conviction.</div>'+search('V.crL','Name, alias, record ID or FIR')+'<div id="r"></div>';V.crL()},
+ async crL(){const r=await api('criminals?q='+encodeURIComponent($('q').value));$('r').innerHTML=table([['record_id','Record ID'],['name','Name'],['alias','Alias'],['legal_status','Legal status'],['fir_no','FIR']],r)},
+ async custody(){$('view').innerHTML='<div class="panel" style="margin-bottom:12px;color:#b7791f">Custody register. Every view is audit-logged; each entry must cite lawful authority.</div>'+search('V.cuL','Register no. or name')+'<div id="r"></div>';V.cuL()},
+ async cuL(){const r=await api('custody?q='+encodeURIComponent($('q').value));$('r').innerHTML=table([['reg_no','Reg. No.'],['person_name','Name'],['fir_no','FIR'],['authority_ref','Lawful authority'],['location','Location'],['status','Status'],['next_review','Next review']],r)},
+ async laws(){$('view').innerHTML=search('V.lawL','Section number, keyword or Act')+'<div id="r"></div>';V.lawL()},
+ async lawL(){const r=await api('laws?q='+encodeURIComponent($('q').value));$('r').innerHTML=table([['act','Act'],['section','Section'],['title','Title'],['summary','Summary'],['verified','Verified']],r,{verified:x=>x.verified?'Yes':'<span class="tag">Pending verification</span>'})},
+ async audit(){const r=await api('audit');$('view').innerHTML=table([['at','Time (UTC)'],['emp_id','User'],['action','Action'],['detail','Detail']],r)}};
+if(T)boot();
+</script></body></html>
